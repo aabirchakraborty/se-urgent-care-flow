@@ -20,6 +20,8 @@ Every number in this app comes from **published NHS England statistics** (plus t
 | `data.js` → `england_trusts` | All English acute trusts: corridor care, beds, delays (used for the England comparisons and the "national pattern") | 117 | October 2026 |
 | `data.js` → `carebeds` | Care home beds for older people per council and people aged 75+/85+ | 19 | CQC 1 Dec 2026; ONS mid-2025 |
 | `trend.js` | 13-month trends (Nov 2025 – Nov 2026): A&E 4h, 12h waits from decision to admit, ready-to-leave patients, average delay, ED and ward corridor care | – | Nov 2025 – Nov 2026 |
+| `series.js` → `TKS` | Monthly series for the time bar and **Trends** charts: A&E 4-hour (all and type 1), 12-hour waits (from arrival; from decision to admit), emergency admissions, ready-to-leave patients, corridor care, G&A beds and occupancy (quarterly), RTT, diagnostics, cancer. England, South East, ICBs and the 17 trusts, plus the middle half of English trusts where available. Projections for Dec 2026 – Mar 2027 are marked as such | – | Nov 2024 – Nov 2026 (series vary; see each source) |
+| `trendkit.js`, `ftrend.js`, `ftrend2.js` | The time bar, trend buttons and trend explorer. `ftrend.js` rewrites the headline table for the month chosen on the time bar before the app draws; nothing is stored except the chosen month, in this browser tab | – | – |
 | `journey.js` → `apFD` | Virtual ward capacity/occupancy and urgent community response (2-hour) by ICB | 6 | October 2026 |
 | `journey.js` → `apMS` | Seasonal multipliers for type 1 attendances and admissions by month, flu-season uplift | – | Derived from historical monthly A&E (NHS England) |
 | `models/index.html` → `BASE` | Starting position for each organisation in the plans tab (beds, occupancy, corridor care, etc.), copied from the files above | – | October 2026 |
@@ -59,7 +61,7 @@ No figure has been changed by hand beyond these steps. Where a published figure 
 
 1. Download the new month's files from the pages above.
 2. Rebuild `flow`, `detail`, `trusts`, `regions`, `england_trusts` and `community` for the new month, with the same columns as now (see `data_dictionary.csv`). Keep the column names; the app reads them by name.
-3. Add the new month to the end of each array in `trend.js` and drop the oldest month, so 13 months show.
+3. Add the new month to the end of each array in `trend.js` and drop the oldest month, so 13 months show. Rebuild `series.js` with the new month (the build script adds it to every series and moves the projection window on).
 4. Update the period text in `core.js` (`apSrc` and `apFreq`) and the header of `trend.js`.
 5. Update `BASE` in `models/index.html` (or ask the app owner to regenerate it).
 6. Check (below), then replace the files on the server.
