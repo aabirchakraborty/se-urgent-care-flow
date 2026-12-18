@@ -35,11 +35,11 @@ TK.setAsat=(k,extra)=>{const s=readState();s.asat=(k&&k!==TK.base)?k:null;if(ext
   if(onChange)onChange(s.asat);};
 
 // value of series key for org at (or before) month k; returns [value, monthUsed] or [null,null]
-TK.at=(key,org,k)=>{const s=D.s[key];if(!s||!s.v[org])return [null,null];let i=AX.indexOf(k||D.months[NA-1]);if(i<0)i=NA-1;
+TK.at=(key,org,k)=>{const s=D.s[key];if(!s||!s.v[org])return [null,null];if(s.basis==='annual'){const kk=k||TK.base||D.months[NA-1];let r=[null,null];s.pm.forEach((p,i)=>{if(p<=kk&&s.v[org][i]!=null)r=[s.v[org][i],s.labels[i],i];});return r;}let i=AX.indexOf(k||D.months[NA-1]);if(i<0)i=NA-1;
   if(i>=NA){const f=s.f&&s.f[org];const j=i-NA;if(f&&f[j]!=null)return [f[j],AX[i]];i=NA-1;}
   for(let j=Math.min(i,NA-1);j>=0;j--){const v=s.v[org][j];if(v!=null)return [v,D.months[j]];}return [null,null];};
-TK.q=(key,k)=>{const s=D.s[key];if(!s||!s.q)return null;let i=Math.min(AX.indexOf(k||D.months[NA-1]),NA-1);for(let j=i;j>=0;j--){const q=s.q[j];if(q&&q[1]!=null)return q;}return null;};
-TK.periodText=(key,k)=>{const s=D.s[key];if(!s)return '';const L=TK.labL(k);
+TK.q=(key,k)=>{const s=D.s[key];if(!s||!s.q)return null;if(s.basis==='annual'){const i=s.labels.indexOf(k);return i>=0?s.q[i]:null;}let i=Math.min(AX.indexOf(k||D.months[NA-1]),NA-1);for(let j=i;j>=0;j--){const q=s.q[j];if(q&&q[1]!=null)return q;}return null;};
+TK.periodText=(key,k)=>{const s=D.s[key];if(!s)return '';if(s.basis==='annual')return k;const L=TK.labL(k);
   if(s.basis==='r12')return '12 months to '+L;if(s.basis==='r3')return '3 months to '+L;
   if(s.basis==='qtr'){const m=+k.slice(5),q0=m-((m-1)%3);return MON[q0-1]+'–'+MON[q0+1]+' '+k.slice(0,4);}return L;};
 TK.has=(key,org)=>{const s=D.s[key];return !!(s&&(!org||s.v[org]));};
@@ -110,7 +110,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TK._ov)TK.close();}
 // ---------- explorer ----------
 const COL={org:'#0f2d52',icb:'#2a6fdb',SE:'#e8734a',ENG:'#5f6b7a',oth:'#c3cfdf',band:'rgba(95,107,122,.13)'};
 const GROUPS=[['Urgent and emergency care',['ae4','ae4t1','ae12','dta12','dta12r','adm','ccED','ccWard']],['Flow and beds',['nctr','occ','beds']],['Planned care and cancer',['rtt18','rtt52','dm6','fds','c31','c62']],
-  ['Infections',['h_CDI','h_MRSA','h_MSSA','h_ECOLI','h_KLEB','h_PSA']],['Maternity',['m_pph','m_tears','m_apgar','m_bf','m_smok','m_pre']],['Mortality',['shmi']]];
+  ['Infections',['h_CDI','h_MRSA','h_MSSA','h_ECOLI','h_KLEB','h_PSA']],['Maternity',['m_pph','m_tears','m_apgar','m_bf','m_smok','m_pre']],['Mortality',['shmi']],['Yearly: maternity deaths and surveys',['a_pnd','a_sb','a_nnd','a_msw']],['Yearly: patient experience',['a_ipov','a_ipw']],['Yearly: cancer audits',['a_bowm90','a_bowrtt','a_bowrea']]];
 TK.close=()=>{if(TK._ov){TK._ov.remove();TK._ov=null;document.body.style.overflow='';if(TK._focus)try{TK._focus.focus();}catch(e){}}};
 TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=document.activeElement;
   const orgs=Object.keys(D.names);if(!org||!D.s[key].v[org])org=TK.opts&&TK.opts.defaultOrg&&TK.opts.defaultOrg();if(!org||!D.s[key].v[org])org=D.s[key].v.SE?'SE':Object.keys(D.s[key].v).find(o=>o!=='ENG')||'ENG';
@@ -123,7 +123,7 @@ TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=do
     return (ar.length?`<optgroup label="Areas">${ar.map(o=>`<option value="${o}"${o===st.org?' selected':''}>${esc(D.names[o])}</option>`).join('')}</optgroup>`:'')+
       `<optgroup label="Trusts">${tr.map(o=>`<option value="${o}"${o===st.org?' selected':''}>${esc(D.names[o])}</option>`).join('')}</optgroup>`+(s.v.ENG?`<option value="ENG"${st.org==='ENG'?' selected':''}>England</option>`:'');};
   const draw=()=>{const s=D.s[st.key];if(!s.v[st.org])st.org=s.v.SE?'SE':Object.keys(s.v).find(o=>o!=='ENG');
-    const icbOf=D.icb[st.org];const hasF=!!(s.f&&D.fmonths.length);const ax=hasF?AX:D.months;
+    const icbOf=D.icb[st.org];const ann=s.basis==='annual';const hasF=!ann&&!!(s.f&&D.fmonths.length);const ax=ann?s.labels:(hasF?AX:D.months);const NA=ann?ax.length:TK.nActual;const LB=k=>ann?String(k).replace(/^(Births|Surgery) /,'').replace(/ survey$/,''):TK.lab(k);const PT=(i)=>ann?ax[i]:TK.periodText(st.key,ax[i]);
     const series=[];const val=(o,i)=>i<NA?(s.v[o]||[])[i]:((s.f&&s.f[o])||[])[i-NA];
     const push=(o,c,w,dash,lab)=>{if(!s.v[o])return;series.push({o,c,w,dash,lab:lab||D.names[o]});};
     if(st.oth)Object.keys(s.v).filter(o=>/^R/.test(o)&&o!==st.org).forEach(o=>push(o,COL.oth,1,'',D.names[o]));
@@ -139,9 +139,9 @@ TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=do
     let g='';
     if(hasF){const x0=(X(NA-1)+X(NA))/2;g+=`<rect x="${x0}" y="${pt}" width="${W-pr-x0}" height="${Hh-pt-pb}" fill="#fff7e0"/><text x="${W-pr-3}" y="${Hh-pb-5}" text-anchor="end" style="fill:#9a5b00;font-weight:600">Projection</text>`;}
     for(let t=0;t<=ticks;t++){const v=lo+(hi-lo)*t/ticks;const y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#eef2f7"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${esc((s.unit==='n'?Math.round(v).toLocaleString('en-GB'):+v.toFixed(stp<1?(stp<0.1?2:1):0)+'')+(s.unit==='%'?'%':''))}</text>`;}
-    const step=ax.length>18?(W<500?6:3):(W<500?3:1);ax.forEach((k,i)=>{if(i%step===0||i===ax.length-1&&false){g+=`<text x="${X(i)}" y="${Hh-8}" text-anchor="${X(i)>W-30?'end':'middle'}">${TK.lab(k)}</text>`;}});
+    const step=ann?1:ax.length>18?(W<500?6:3):(W<500?3:1);ax.forEach((k,i)=>{if(i%step===0||i===ax.length-1&&false){g+=`<text x="${X(i)}" y="${Hh-8}" text-anchor="${X(i)>W-30?'end':'middle'}">${LB(k)}</text>`;}});
     if(st.band&&s.q){let up='',dn='';s.q.forEach((q,i)=>{if(q&&q[0]!=null){up+=(up?'L':'M')+X(i)+','+Y(q[2]);}});const rev=s.q.map((q,i)=>[q,i]).filter(([q])=>q&&q[0]!=null).reverse();rev.forEach(([q,i])=>{dn+='L'+X(i)+','+Y(q[0]);});if(up)g+=`<path d="${up}${dn}Z" fill="${COL.band}"/>`;}
-    const asat=TK.asat||TK.base||D.months[NA-1];const ai=ax.indexOf(asat);if(ai>=0)g+=`<line x1="${X(ai)}" x2="${X(ai)}" y1="${pt}" y2="${Hh-pb}" stroke="#0f2d52" stroke-dasharray="2 3"/><text x="${X(ai)}" y="${pt-3}" text-anchor="${X(ai)>W-40?'end':X(ai)<pl+30?'start':'middle'}" style="fill:#0f2d52;font-weight:600">${TK.asat?'as at':'latest'}</text>`;
+    const asat=TK.asat||TK.base||D.months[TK.nActual-1];let ai=ax.indexOf(asat);if(ann){ai=-1;s.pm.forEach((p,i)=>{if(p<=asat)ai=i;});}if(ai>=0)g+=`<line x1="${X(ai)}" x2="${X(ai)}" y1="${pt}" y2="${Hh-pb}" stroke="#0f2d52" stroke-dasharray="2 3"/><text x="${X(ai)}" y="${pt-3}" text-anchor="${X(ai)>W-40?'end':X(ai)<pl+30?'start':'middle'}" style="fill:#0f2d52;font-weight:600">${TK.asat?'as at':'latest'}</text>`;
     series.forEach(x=>{let d='',df='';let prev=null;ax.forEach((k,i)=>{const v=val(x.o,i);if(v==null){if(!s.connect)prev=null;return;}const p=X(i)+','+Y(v);if(i<NA){d+=(prev===null?'M':'L')+p;}else{if(df==='')df='M'+(prev!==null&&prev<NA?X(prev)+','+Y(val(x.o,prev))+'L':'')+p;else df+='L'+p;}prev=i;});
       if(d)g+=`<path d="${d}" fill="none" stroke="${x.c}" stroke-width="${x.w}" ${x.dash?`stroke-dasharray="${x.dash}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`;
       if(df)g+=`<path d="${df}" fill="none" stroke="${x.c}" stroke-width="${x.w}" stroke-dasharray="2 4" stroke-linecap="round"/>`;
@@ -149,19 +149,19 @@ TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=do
     g+=`<line class="tk-hl" x1="0" x2="0" y1="${pt}" y2="${Hh-pb}" stroke="#2a6fdb" stroke-width="1" visibility="hidden"/><rect class="tk-hit" x="${pl}" y="${pt}" width="${W-pl-pr}" height="${Hh-pt-pb}" fill="transparent"/>`;
     const svg=`<svg style="width:100%;height:auto;display:block" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(s.short)} over time for ${esc(D.names[st.org])}">${g}</svg>`;
     // summary
-    const a=s.v[st.org]||[];const li=(()=>{for(let i=NA-1;i>=0;i--)if(a[i]!=null)return i;return -1;})();const yi=li-12;
-    let sum='';if(li>=0){const L=a[li];sum=`<b>${esc(D.names[st.org])}</b>: ${fmt(s,L)} in ${TK.periodText(st.key,D.months[li])}`;
+    const a=s.v[st.org]||[];const li=(()=>{for(let i=NA-1;i>=0;i--)if(a[i]!=null)return i;return -1;})();const yi=ann?li-1:li-12;
+    let sum='';if(li>=0){const L=a[li];sum=`<b>${esc(D.names[st.org])}</b>: ${fmt(s,L)} in ${ann?ax[li]:TK.periodText(st.key,D.months[li])}`;
       if(yi>=0&&a[yi]!=null){const dlt=L-a[yi];const worse=s.worse?(s.worse==='hi'?dlt>0:dlt<0):null;const cls=worse==null||Math.abs(dlt)<1e-9?'':worse?'up':'dn';
-        sum+=`; <span class="${cls}">${dlt>=0?'up':'down'} ${s.unit==='%'?Math.abs(dlt).toFixed(1)+' points':fmt(s,Math.abs(dlt))} on a year earlier</span>`;}
+        sum+=`; <span class="${cls}">${dlt>=0?'up':'down'} ${s.unit==='%'?Math.abs(dlt).toFixed(1)+' points':fmt(s,Math.abs(dlt))} on ${ann?ax[yi]:'a year earlier'}</span>`;}
       const ev=s.v.ENG&&s.v.ENG[li];if(ev!=null&&st.org!=='ENG')sum+=`; England ${fmt(s,ev)}`;
       if(hasF&&s.f[st.org]){const fv=s.f[st.org].filter(x=>x!=null);if(fv.length)sum+=`. Projection for ${TK.lab(D.fmonths[D.fmonths.length-1])}: ${fmt(s,s.f[st.org][s.f[st.org].length-1])}`;}}
     const key=series.slice().reverse().filter(x=>x.c!==COL.oth).map(x=>`<span><i style="background:${x.c}"></i>${esc(x.o===st.org?D.names[x.o]:x.lab)}</span>`).join(' &nbsp; ')+(st.band&&s.q?` &nbsp; <span><i style="background:rgba(95,107,122,.3);height:8px"></i>Middle half of English trusts</span>`:'')+(st.oth?` &nbsp; <span><i style="background:${COL.oth}"></i>Other South East trusts</span>`:'');
-    let tbl='';if(st.tab){const rows=series.filter(x=>x.c!==COL.oth||true);tbl=`<div class="tk-tw"><table><thead><tr><th>Month</th>${rows.map(x=>`<th>${esc(x.o===st.org?D.names[x.o]:x.lab)}</th>`).join('')}${s.q?'<th>English trusts: middle half</th>':''}</tr></thead><tbody>${ax.map((k,i)=>`<tr><td>${TK.lab(k)}${i>=NA?' (projection)':''}</td>${rows.map(x=>`<td>${fmt(s,val(x.o,i))}</td>`).join('')}${s.q?`<td>${s.q[i]&&s.q[i][0]!=null?fmt(s,s.q[i][0])+' to '+fmt(s,s.q[i][2]):'–'}</td>`:''}</tr>`).reverse().join('')}</tbody></table></div>`;}
+    let tbl='';if(st.tab){const rows=series.filter(x=>x.c!==COL.oth||true);tbl=`<div class="tk-tw"><table><thead><tr><th>Month</th>${rows.map(x=>`<th>${esc(x.o===st.org?D.names[x.o]:x.lab)}</th>`).join('')}${s.q?'<th>English trusts: middle half</th>':''}</tr></thead><tbody>${ax.map((k,i)=>`<tr><td>${LB(k)}${i>=NA?' (projection)':''}</td>${rows.map(x=>`<td>${fmt(s,val(x.o,i))}</td>`).join('')}${s.q?`<td>${s.q[i]&&s.q[i][0]!=null?fmt(s,s.q[i][0])+' to '+fmt(s,s.q[i][2]):'–'}</td>`:''}</tr>`).reverse().join('')}</tbody></table></div>`;}
     md.innerHTML=`<button class="tk-x" type="button" aria-label="Close">×</button><h2>${esc(s.name)}</h2><p class="tk-sum">${sum}</p>
      <div class="tk-ctl"><select data-c="key" aria-label="Measure">${opt()}</select><select data-c="org" aria-label="Organisation">${orgOpt()}</select></div>
      <div class="tk-ctl">${icbOf&&s.v[icbOf]?`<label><input type="checkbox" data-c="icb"${st.icb?' checked':''}>ICB</label>`:''}${s.v.SE&&st.org!=='SE'?`<label><input type="checkbox" data-c="se"${st.se?' checked':''}>South East</label>`:''}${s.v.ENG&&st.org!=='ENG'?`<label><input type="checkbox" data-c="eng"${(st.engAuto?s.unit!=='n':st.eng)?' checked':''}>England</label>`:''}${s.q?`<label><input type="checkbox" data-c="band"${st.band?' checked':''}>Middle half of trusts</label>`:''}<label><input type="checkbox" data-c="oth"${st.oth?' checked':''}>All South East trusts</label><label><input type="checkbox" data-c="tab"${st.tab?' checked':''}>Numbers</label></div>
-     <div class="tk-ch">${svg}</div><div class="tk-key note" style="font-size:12px;color:#5f6b7a;margin-top:2px">${key}</div><div class="tk-ro" aria-live="polite">Point at or tap the chart to read the figures for a month.</div>${tbl}
-     <div class="tk-note">${esc(s.src)}${s.note?' '+esc(s.note):''}${s.basis==='r12'?' Each point covers the 12 months to that month.':s.basis==='r3'?' Each point pools the 3 months to that month, to steady small numbers.':s.basis==='qtr'?' Quarterly figures, drawn across the three months of each quarter.':''}${hasF&&s.fnote?' <b style="color:#9a5b00">'+esc(s.fnote)+' Projections are estimates, not published figures.</b>':''}${s.worse?(s.worse==='hi'?' Lower is better.':' Higher is better.'):''}</div>`;
+     <div class="tk-ch">${svg}</div><div class="tk-key note" style="font-size:12px;color:#5f6b7a;margin-top:2px">${key}</div><div class="tk-ro" aria-live="polite">Point at or tap the chart to read the figures${s.basis==='annual'?' for a year':' for a month'}.</div>${tbl}
+     <div class="tk-note">${esc(s.src)}${s.note?' '+esc(s.note):''}${ann?' One point per published year; the dotted line marks the latest year published by the chosen month.':''}${s.basis==='r12'?' Each point covers the 12 months to that month.':s.basis==='r3'?' Each point pools the 3 months to that month, to steady small numbers.':s.basis==='qtr'?' Quarterly figures, drawn across the three months of each quarter.':''}${hasF&&s.fnote?' <b style="color:#9a5b00">'+esc(s.fnote)+' Projections are estimates, not published figures.</b>':''}${s.worse?(s.worse==='hi'?' Lower is better.':' Higher is better.'):''}</div>`;
     md.querySelector('.tk-x').onclick=TK.close;
     md.querySelectorAll('[data-c]').forEach(c=>c.addEventListener('change',()=>{const k=c.dataset.c;if(k==='key'){st.key=c.value;}else if(k==='org'){st.org=c.value;}else{st[k]=c.checked;if(k==='eng')st.engAuto=false;}draw();}));
     const sv=md.querySelector('svg'),hl=sv.querySelector('.tk-hl'),ro=md.querySelector('.tk-ro');
@@ -169,7 +169,7 @@ TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=do
       hl.setAttribute('x1',X(i));hl.setAttribute('x2',X(i));hl.setAttribute('visibility','visible');
       const parts=series.filter(x=>x.c!==COL.oth||x.o===st.org).slice().reverse().map(x=>`<span style="color:${x.c===COL.oth?'#38485c':x.c}"><b>${esc(x.o===st.org?D.names[x.o]:x.lab)}</b> ${fmt(s,val(x.o,i))}</span>`);
       if(st.band&&s.q&&s.q[i]&&s.q[i][0]!=null)parts.push(`<span>middle half ${fmt(s,s.q[i][0])}–${fmt(s,s.q[i][2])}</span>`);
-      ro.innerHTML=`<b>${TK.periodText(st.key,ax[i])}${i>=NA?' (projection)':''}</b>: `+parts.join(' · ');};
+      ro.innerHTML=`<b>${PT(i)}${i>=NA?' (projection)':''}</b>: `+parts.join(' · ');};
     sv.addEventListener('mousemove',pick);sv.addEventListener('touchstart',pick,{passive:true});sv.addEventListener('touchmove',pick,{passive:true});sv.addEventListener('click',pick);
   };
   document.body.appendChild(ov);document.body.style.overflow='hidden';TK._ov=ov;draw();
