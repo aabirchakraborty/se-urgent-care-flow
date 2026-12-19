@@ -90,3 +90,9 @@ None, other than what you choose to host. The packaged copy loads d3 and SheetJS
 ## Contact
 
 Questions about the data or the models: Aabir Chakraborty (app owner). Use the Feedback button for fixes.
+
+## Finance, staff and elective waits tab (added 19 December 2026)
+Files: `series_res.js` (trend series), `res.js` (views, shared with the quality dashboard and the Resources and Recovery app), `fres.js` (tab wiring).
+Sources: NHS England financial performance reports (quarterly, Oct 2024 to Sep 2026); NHS Oversight Framework Q2 2026/27;
+RTT full monthly extracts (Nov 2024 to Oct 2026); NHS Workforce Statistics (Nov 2024 to Sep 2026); NHS Sickness Absence Rates (Nov 2024 to Aug 2026).
+To refresh, rebuild `series_res.js` from the new published files and replace it here and in the other two apps.

@@ -14,7 +14,7 @@ TK.lab=k=>MON[+k.slice(5)-1]+' '+k.slice(2,4);
 TK.labL=k=>MONL[+k.slice(5)-1]+' '+k.slice(0,4);
 TK.isF=k=>AX.indexOf(k)>=NA;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(s,v)=>{if(v==null||!isFinite(v))return '–';if(s.unit==='%')return v.toFixed(s.dp)+'%';if(s.unit==='n')return Math.round(v).toLocaleString('en-GB');return v.toFixed(s.dp);};
+const fmt=(s,v)=>{if(v==null||!isFinite(v))return '–';if(s.unit==='£m')return (v<0?'−':'')+'£'+Math.abs(v).toFixed(s.dp)+'m';if(s.unit==='%')return v.toFixed(s.dp)+'%';if(s.unit==='n')return Math.round(v).toLocaleString('en-GB');return v.toFixed(s.dp);};
 TK.fmt=fmt;
 
 // ---------- state ("as at" month) kept across reloads in this browser tab ----------
@@ -109,7 +109,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TK._ov)TK.close();}
 
 // ---------- explorer ----------
 const COL={org:'#0f2d52',icb:'#2a6fdb',SE:'#e8734a',ENG:'#5f6b7a',oth:'#c3cfdf',band:'rgba(95,107,122,.13)'};
-const GROUPS=[['Urgent and emergency care',['ae4','ae4t1','ae12','dta12','dta12r','adm','ccED','ccWard']],['Flow and beds',['nctr','occ','beds']],['Planned care and cancer',['rtt18','rtt52','dm6','fds','c31','c62']],
+const GROUPS=[['Finance',['r_fvar','r_fpct','r_fact','r_feff']],['Workforce',['r_wall','r_wdoc','r_wnur','r_winfra','r_wicb','r_sick']],['Elective recovery',['r_wl','r_18','r_52','r_52p','r_65','r_stops','r_newp']],['Urgent and emergency care',['ae4','ae4t1','ae12','dta12','dta12r','adm','ccED','ccWard']],['Flow and beds',['nctr','occ','beds']],['Planned care and cancer',['rtt18','rtt52','dm6','fds','c31','c62']],
   ['Infections',['h_CDI','h_MRSA','h_MSSA','h_ECOLI','h_KLEB','h_PSA']],['Maternity',['m_pph','m_tears','m_apgar','m_bf','m_smok','m_pre']],['Mortality',['shmi']],['Yearly: maternity deaths and surveys',['a_pnd','a_sb','a_nnd','a_msw']],['Yearly: patient experience',['a_ipov','a_ipw']],['Yearly: cancer audits',['a_bowm90','a_bowrtt','a_bowrea']]];
 TK.close=()=>{if(TK._ov){TK._ov.remove();TK._ov=null;document.body.style.overflow='';if(TK._focus)try{TK._focus.focus();}catch(e){}}};
 TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=document.activeElement;
@@ -134,7 +134,7 @@ TK.open=(key,org)=>{if(!D.s[key])key=Object.keys(D.s)[0];TK.close();TK._focus=do
     const W=Math.max(300,Math.min(940,(md.clientWidth||340)-36)),Hh=W<500?230:290,pl=48,pr=12,pt=14,pb=28;
     let vals=[];series.forEach(x=>ax.forEach((k,i)=>{const v=val(x.o,i);if(v!=null)vals.push(v);}));
     if(st.band&&s.q)s.q.forEach(q=>{if(q&&q[0]!=null)vals.push(q[0],q[2]);});
-    if(!vals.length)vals=[0,1];let lo=Math.min(...vals),hi=Math.max(...vals);if(s.unit!=='%'&&lo>0&&lo<hi*0.35)lo=0;if(hi===lo){hi+=1;lo-=1;}const rough=(hi-lo)/5,p10=Math.pow(10,Math.floor(Math.log10(rough))),stp=[1,2,2.5,5,10].map(m=>m*p10).find(m=>m>=rough)||rough;lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;if(s.unit!=='rate'&&lo<0&&Math.min(...vals)>=0)lo=0;const ticks=Math.round((hi-lo)/stp);
+    if(!vals.length)vals=[0,1];let lo=Math.min(...vals),hi=Math.max(...vals);if(s.unit!=='%'&&s.unit!=='£m'&&lo>0&&lo<hi*0.35)lo=0;if(hi===lo){hi+=1;lo-=1;}const rough=(hi-lo)/5,p10=Math.pow(10,Math.floor(Math.log10(rough))),stp=[1,2,2.5,5,10].map(m=>m*p10).find(m=>m>=rough)||rough;lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;if(s.unit!=='rate'&&lo<0&&Math.min(...vals)>=0)lo=0;const ticks=Math.round((hi-lo)/stp);
     const X=i=>pl+(W-pl-pr)*(ax.length<2?0.5:i/(ax.length-1)),Y=v=>pt+(Hh-pt-pb)*(1-(v-lo)/(hi-lo));
     let g='';
     if(hasF){const x0=(X(NA-1)+X(NA))/2;g+=`<rect x="${x0}" y="${pt}" width="${W-pr-x0}" height="${Hh-pt-pb}" fill="#fff7e0"/><text x="${W-pr-3}" y="${Hh-pb-5}" text-anchor="end" style="fill:#9a5b00;font-weight:600">Projection</text>`;}
